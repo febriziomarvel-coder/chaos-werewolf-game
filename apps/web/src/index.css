@@ -1,0 +1,15 @@
+@import 'tailwindcss';
+@theme {
+  --color-coal: #14161c; --color-slate: #1b2336; --color-rim: #33405c;
+  --color-gold: #c5a767; --color-crimson: #8e2b32; --color-blood: #e58a8a; --color-forest: #3f6b4f; --color-moss: #8fc4a3;
+  --color-bone: #e6dfcf; --color-ash: #a2a9ba;
+  --font-display: 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
+}
+body { @apply bg-coal text-bone antialiased; overscroll-behavior: none; }
+button { @apply cursor-pointer disabled:cursor-not-allowed disabled:opacity-45; touch-action: manipulation; }
+:focus-visible { outline: 2px solid var(--color-gold); outline-offset: 2px; }
+@utility btn { @apply min-h-11 rounded-md px-4 text-sm font-semibold; }
+@utility btn-gold { @apply btn bg-gold text-coal; }
+@utility btn-line { @apply btn border border-rim text-bone; }
+@utility field { @apply min-h-11 w-full rounded-md border border-rim bg-coal px-3 text-base text-bone placeholder:text-ash; }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }

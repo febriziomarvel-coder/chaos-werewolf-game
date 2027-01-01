@@ -1,0 +1,30 @@
+{
+  "name": "werewolf-social-chaos",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -k -n server,web \"npm run dev -w @wsc/server\" \"npm run dev -w @wsc/web\"",
+    "build": "npm run build -w @wsc/web",
+    "start": "npm run start -w @wsc/server",
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "simulate": "tsx apps/server/test/simulate.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "concurrently": "^10.1.0",
+    "socket.io-client": "^4.8.4",
+    "tsx": "^4.23.18",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}
