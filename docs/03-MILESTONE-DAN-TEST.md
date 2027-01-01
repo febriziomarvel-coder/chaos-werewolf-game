@@ -51,5 +51,6 @@ Di hosting, isi `AI_API_KEY` lewat pengaturan environment/secrets platform.
 
 - Build: `npm ci --include=dev && npm run build`. Start: `npm start`. Health check: `/health`.
 - Satu proses menyajikan web + WebSocket di `PORT`.
-- Di belakang proxy platform, set `TRUST_PROXY=1` supaya limit per IP benar.
+- **Render:** `render.yaml` sudah menyiapkan semuanya; cukup isi `AI_API_KEY` saat diminta.
+- Di platform lain, set `CLIENT_IP_HEADER` ke header IP asli dari proxy supaya limit per IP benar.
 - Jalankan **satu instance**. Match berjalan hilang saat restart, jadi deploy ketika sepi.

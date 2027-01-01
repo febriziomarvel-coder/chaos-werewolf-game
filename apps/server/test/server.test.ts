@@ -11,8 +11,8 @@ const clients: Client[] = [];
 
 class Client {
   sock: Socket; last!: SyncPayload; raw: string[] = []; chat: ChatMessage[] = []; ended: string | null = null; session!: SessionData;
-  constructor() {
-    this.sock = io(url, { transports: ['websocket'], forceNew: true, reconnection: false });
+  constructor(ip = '1.1.1.1') {
+    this.sock = io(url, { transports: ['websocket'], forceNew: true, reconnection: false, extraHeaders: { 'cf-connecting-ip': ip } });
     this.sock.onAny((e, p) => this.raw.push(`${e} ${JSON.stringify(p)}`));
     this.sock.on('sync', (p) => { this.last = p; });
     this.sock.on('chat:message', (m) => this.chat.push(m));
@@ -50,7 +50,7 @@ const lobby = async (humans = 2, slots = 8) => {
 };
 
 beforeEach(async () => {
-  server = await buildApp({ logger: false });
+  server = await buildApp({ logger: false, clientIpHeader: 'cf-connecting-ip' });
   await server.app.listen({ port: 0, host: '127.0.0.1' });
   url = `http://127.0.0.1:${(server.app.server.address() as AddressInfo).port}`;
 });
@@ -81,6 +81,13 @@ it('payload asing ditolak dan identitas tidak bisa dipalsukan', async () => {
   const evil = { phaseId: 1, slot: 'vote', targets: [], playerId: 'lain' } as never;
   expect(await host.send('game:choose', evil)).toMatchObject({ error: 'bad_request' });
   expect(await new Client().send('chat:send', { channel: 'public', text: 'hai' })).toMatchObject({ error: 'no_session' });
+});
+
+it('batas percobaan masuk dihitung per IP asli pemain', async () => {
+  const tryJoin = (ip: string) => new Client(ip).send('room:join', { code: 'ZZZZZZ', name: 'Budi' });
+  for (let i = 0; i < 20; i++) expect(await tryJoin('9.9.9.9')).toMatchObject({ error: 'not_found' });
+  expect(await tryJoin('9.9.9.9')).toMatchObject({ error: 'rate_limited' });
+  expect(await tryJoin('8.8.8.8')).toMatchObject({ error: 'not_found' });
 });
 
 it('origin asing ditolak', async () => {

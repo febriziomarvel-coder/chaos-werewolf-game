@@ -17,11 +17,11 @@ const fail = (error: string, message: string): Ack<never> => ({ ok: false, error
 
 export interface AppOptions {
   brain?: AiBrain; llm?: ProviderConfig | LlmProvider | null; talkPace?: number;
-  trustProxy?: boolean; allowedOrigins?: string[]; logger?: boolean;
+  clientIpHeader?: string; allowedOrigins?: string[]; logger?: boolean;
 }
 
 export async function buildApp(opts: AppOptions = {}) {
-  const app = Fastify({ logger: opts.logger ?? true, trustProxy: opts.trustProxy ?? false });
+  const app = Fastify({ logger: opts.logger ?? true });
   const rooms = new Map<string, Room>();
   const brain = opts.brain ?? new HeuristicBrain();
   const log = (event: string, data: Record<string, unknown>) => app.log.info({ event, ...data });
@@ -54,9 +54,9 @@ export async function buildApp(opts: AppOptions = {}) {
     }
   };
   const ipOf = (socket: Socket) => {
-    const fwd = socket.handshake.headers['x-forwarded-for'];
-    // Proxy tepercaya menambahkan alamat asli di posisi terakhir.
-    return (opts.trustProxy && typeof fwd === 'string' && fwd.split(',').at(-1)!.trim()) || socket.handshake.address;
+    const value = opts.clientIpHeader && socket.handshake.headers[opts.clientIpHeader.toLowerCase()];
+    // Bila isinya daftar, hanya entri terakhir yang ditulis proxy tepercaya; sisanya bisa dipalsukan pengirim.
+    return (typeof value === 'string' && value.split(',').at(-1)!.trim()) || socket.handshake.address;
   };
 
   io.on('connection', (socket) => {
