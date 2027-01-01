@@ -3,7 +3,8 @@ import { secureRng, type Rng } from '@wsc/engine';
 
 /** AI hanya menerima PlayerView, sama dengan browser manusia di kursi itu. */
 export interface AiBrain {
-  decide(view: PlayerView): Promise<ChoiceInput[]>;
+  /** suspectId: pemain yang dituduh kursi ini di chat, supaya suaranya sejalan dengan ucapannya. */
+  decide(view: PlayerView, suspectId?: string): Promise<ChoiceInput[]>;
 }
 
 const hash = (text: string) => {
@@ -16,18 +17,18 @@ const hash = (text: string) => {
 export class HeuristicBrain implements AiBrain {
   constructor(private rng: Rng = secureRng) {}
 
-  async decide(view: PlayerView) { return this.decideSync(view); }
+  async decide(view: PlayerView, suspectId?: string) { return this.decideSync(view, suspectId); }
 
-  decideSync(view: PlayerView): ChoiceInput[] {
+  decideSync(view: PlayerView, suspectId?: string): ChoiceInput[] {
     return view.slots.map((slot) => {
-      const { option, targets } = this.forSlot(view, slot);
+      const { option, targets } = this.forSlot(view, slot, suspectId);
       return { phaseId: view.phaseId, slot: slot.id, option, targets };
     });
   }
 
   private chance(percent: number) { return this.rng(100) < percent; }
 
-  private forSlot(view: PlayerView, slot: SlotView): { option?: string; targets: string[] } {
+  private forSlot(view: PlayerView, slot: SlotView, suspectId?: string): { option?: string; targets: string[] } {
     const skip = { targets: [] };
     const option = slot.options[this.rng(slot.options.length)]!;
     if (slot.id === 'witch' && this.chance(70)) return skip;
@@ -42,6 +43,7 @@ export class HeuristicBrain implements AiBrain {
         if (wolfIds.has(id)) return 10;
         if (roleOf.get(id) === 'mayor') return -5;
         if (view.you.faction === 'werewolf' && roleOf.get(id)) return -10; // kawanan sendiri
+        if (id === suspectId) return 9;
         // Kecurigaan bersama per ronde supaya suara tidak tersebar acak total.
         return hash(`${view.matchId}:${view.round}:${id}`) + noise * 0.6;
       }
@@ -52,7 +54,7 @@ export class HeuristicBrain implements AiBrain {
       return noise;
     };
     const ranked = option.targets.map((id) => ({ id, s: score(id) })).sort((a, b) => b.s - a.s);
-    if (slot.id === 'vote' && ranked[0]!.s < 10 && this.chance(15)) return skip;
+    if (slot.id === 'vote' && ranked[0]!.s < 9 && this.chance(15)) return skip;
     return { option: option.id, targets: ranked.slice(0, option.count.max).map((r) => r.id) };
   }
 

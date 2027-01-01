@@ -1,6 +1,8 @@
+import { configFromEnv } from './ai/provider';
 import { buildApp } from './app';
 
 const { app } = await buildApp({
+  llm: configFromEnv(process.env),
   trustProxy: process.env.TRUST_PROXY === '1',
   allowedOrigins: process.env.ALLOWED_ORIGINS?.split(',').map((s) => s.trim()).filter(Boolean),
 });

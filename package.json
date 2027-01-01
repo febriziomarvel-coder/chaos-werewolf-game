@@ -15,6 +15,7 @@
     "start": "npm run start -w @wsc/server",
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json --noEmit",
+    "ai:coba": "tsx --env-file-if-exists=.env apps/server/test/try-ai.ts",
     "simulate": "tsx apps/server/test/simulate.ts"
   },
   "devDependencies": {

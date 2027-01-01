@@ -213,6 +213,12 @@ function resolveVote(s: GameState) {
     : { target: null, reason: top === 0 || top <= abstain ? 'Abstain terlalu banyak.' : 'Suara seri.' };
 }
 
+function voteSummary(s: GameState) {
+  const name = (id: string) => find(s, id)!.name;
+  const groups = Map.groupBy(s.lastVote!, (v) => v.targetId);
+  return `Suara: ${[...groups].map(([t, vs]) => `${t ? name(t) : 'abstain'} ← ${vs.map((v) => name(v.voterId)).join(', ')}`).join('; ')}.`;
+}
+
 /** Memajukan state bila waktunya tiba. Maksimal satu transisi per panggilan. */
 export function tick(s: GameState, now: number): boolean {
   const due = nextDue(s);
@@ -236,6 +242,7 @@ export function tick(s: GameState, now: number): boolean {
       const kicked = applyAfk(s, now, due);
       const { target, reason } = resolveVote(s);
       enter(s, 'RESOLUTION', now, TIMING.resolution);
+      announce(s, voteSummary(s));
       if (target) {
         target.lynched = true;
         kill(s, target, 'lynch');

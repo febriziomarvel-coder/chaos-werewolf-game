@@ -6,6 +6,8 @@ import { Server, type Socket } from 'socket.io';
 import { schemas, type Ack, type EventName, type Parsed, type SessionData } from '@wsc/shared';
 import { secureRng } from '@wsc/engine';
 import { HeuristicBrain, type AiBrain } from './ai/brain';
+import { OpenAiCompatible, type LlmProvider, type ProviderConfig } from './ai/provider';
+import { Talker } from './ai/talker';
 import { Bucket, KeyedLimit } from './limits';
 import { Room, type Connection } from './room';
 
@@ -13,12 +15,17 @@ const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // tanpa I, L, O, 0, 1
 const MAX_ROOMS = 500;
 const fail = (error: string, message: string): Ack<never> => ({ ok: false, error, message });
 
-export interface AppOptions { brain?: AiBrain; trustProxy?: boolean; allowedOrigins?: string[]; logger?: boolean }
+export interface AppOptions {
+  brain?: AiBrain; llm?: ProviderConfig | LlmProvider | null; talkPace?: number;
+  trustProxy?: boolean; allowedOrigins?: string[]; logger?: boolean;
+}
 
 export async function buildApp(opts: AppOptions = {}) {
   const app = Fastify({ logger: opts.logger ?? true, trustProxy: opts.trustProxy ?? false });
   const rooms = new Map<string, Room>();
   const brain = opts.brain ?? new HeuristicBrain();
+  const log = (event: string, data: Record<string, unknown>) => app.log.info({ event, ...data });
+  const talker = new Talker(opts.llm ? ('complete' in opts.llm ? opts.llm : new OpenAiCompatible(opts.llm, log)) : null);
   const entry = new KeyedLimit(20, 0.33); // buat/gabung/resume per IP
 
   app.get('/health', async () => ({ ok: true, rooms: rooms.size }));
@@ -88,7 +95,7 @@ export async function buildApp(opts: AppOptions = {}) {
       const denied = gate();
       if (denied) return denied;
       if (rooms.size >= MAX_ROOMS) return fail('server_full', 'Server sedang penuh.');
-      const room = new Room(newCode(), brain, (event, data) => app.log.info({ event, ...data }));
+      const room = new Room(newCode(), brain, log, talker, opts.talkPace);
       rooms.set(room.code, room);
       return attach(room, room.join(name, conn));
     });

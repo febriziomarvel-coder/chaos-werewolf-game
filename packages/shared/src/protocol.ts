@@ -11,9 +11,14 @@ export interface RoomSettings {
   peacefulFirstNight: boolean;
   revealRoleOnDeath: boolean;
   replaceKickedWithAi: boolean;
+  /** Seberapa sering AI mengobrol; memengaruhi pemakaian kuota. */
+  aiChat: 'off' | 'hemat' | 'ramai';
+  /** Kualitas penalaran, bukan akses informasi. */
+  aiLevel: 'santai' | 'jago';
 }
 export const DEFAULT_SETTINGS: RoomSettings = {
   slots: 8, discussionSec: 120, composition: null, peacefulFirstNight: true, revealRoleOnDeath: true, replaceKickedWithAi: true,
+  aiChat: 'hemat', aiLevel: 'jago',
 };
 
 export interface SeatView {
@@ -23,6 +28,8 @@ export interface SeatView {
 export interface RoomView {
   code: string; youId: string; hostId: string; seats: SeatView[]; settings: RoomSettings;
   composition: Composition; compositionErrors: string[]; inGame: boolean;
+  /** off = server tanpa API key; limited = kuota sedang habis. */
+  aiTalk: 'on' | 'limited' | 'off';
 }
 
 // ---------- Game ----------
@@ -84,6 +91,8 @@ export const schemas = {
     peacefulFirstNight: z.boolean(),
     revealRoleOnDeath: z.boolean(),
     replaceKickedWithAi: z.boolean(),
+    aiChat: z.enum(['off', 'hemat', 'ramai']),
+    aiLevel: z.enum(['santai', 'jago']),
   }).partial().strict(),
   'room:set_ai': z.object({ count: z.number().int().min(0).max(MAX_PLAYERS - 1) }).strict(),
   'room:kick': z.object({ playerId: pid }).strict(),

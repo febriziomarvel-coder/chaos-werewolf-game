@@ -12,14 +12,14 @@ flowchart LR
     RM[RoomManager / Room<br/>kursi, token, chat, timer]
     EN[packages/engine<br/>state machine murni]
     VW[buildPlayerView<br/>satu-satunya proyeksi keluar]
-    AI[AiBrain<br/>heuristik / LLM]
+    AI[AI<br/>heuristik + obrolan]
   end
   DB[(PostgreSQL)]
   LLM[Provider model]
   UI <--> IO --> RM --> EN
   EN --> VW --> IO
   VW --> AI --> RM
-  AI -.milestone 3.-> LLM
+  AI --> LLM
   RM -.milestone 5.-> DB
 ```
 
@@ -88,18 +88,21 @@ Kunci audiens chat saat pengiriman penting: Cursed yang berubah jadi serigala ti
 - Pilihan yang tiba setelah waktu lock tetapi sebelum callback timer berjalan tetap ditolak berdasarkan jam, bukan urutan callback.
 
 ## 6. Lapisan AI
-```ts
-interface AiBrain {
-  decide(view: PlayerView): Promise<ChoiceInput[]>;   // sudah ada
-  speak?(view: PlayerView, chat: ChatMessage[], persona): Promise<string | null>; // milestone 3
-}
-```
-- **Sekarang:** `HeuristicBrain`, memilih aksi sah. Ia tetap dipakai sebagai fallback LLM.
-- **Milestone 3:** `LlmBrain` lewat adapter provider (`complete({system, messages, schema})`), key hanya dari env server.
-- Pemicu bicara: fase diskusi dibuka, disebut namanya, dituduh, ada klaim role. Cooldown per AI, maksimum bicara per fase, dan anggaran panggilan per match.
-- Timeout 8 dtk, 1 retry, lalu heuristik/diam. Keluaran aksi divalidasi engine seperti pilihan manusia.
-- **Prompt injection:** chat pemain masuk sebagai data berlabel, bukan instruksi. Karena prompt hanya memuat `PlayerView`, yang bisa bocor paling jauh adalah rahasia kursi AI itu sendiri; role AI tidak diberi sebagai teks yang harus dikutip dan keluaran disaring untuk pola pengakuan yang dipicu perintah.
-- Memori match: log publik + log privat + chat terlihat, diringkas per ronde bila panjang.
+| Berkas (`apps/server/src/ai`) | Tugas |
+|---|---|
+| `brain.ts` | Memilih aksi dan voting tanpa model bahasa. Tetap jalan saat kuota habis |
+| `conversation.ts` | Siapa bicara dan kapan: pemicu, jeda, batas |
+| `talker.ts` | Menyusun prompt dari `PlayerView` + chat yang diterima kursi itu, lalu menyaring jawaban |
+| `provider.ts` | Memanggil API bergaya OpenAI. Default Groq; ganti lewat `AI_BASE_URL`, `AI_MODELS`, `AI_API_KEY` |
+
+- **Pemicu:** diskusi dibuka, nama AI disebut, ada klaim role, atau ada pertanyaan. Di malam hari, AI serigala membalas bisikan manusia sekawanan.
+- **Batas mode hemat / ramai:** pembuka 2 / 4 dan balasan 2 / 6 per fase, 2 / 3 pesan per AI per fase, 16 / 60 panggilan per match. Ditambah `AI_DAILY_CALLS` untuk seluruh server.
+- **Kegagalan:** timeout 8 dtk termasuk satu percobaan ulang di model cadangan. Kena 429 → model diistirahatkan sesuai `retry-after`. Gagal semua → AI diam, match tetap jalan. Jawaban yang datang setelah fase berganti dibuang.
+- **Voting selaras ucapan:** jawaban model memuat `curiga`; kursi itu memakainya saat voting, tanpa panggilan tambahan.
+- **Memori:** log publik (termasuk rincian suara), log privat kursi, 12/30 chat terakhir, klaim role lama, dan ucapan sendiri.
+- **Prompt injection:** chat masuk sebagai data JSON. Prompt hanya memuat rahasia kursi itu sendiri, dan pengakuan serigala di chat publik disaring. Saringan berbasis pola, jadi kalimat yang berputar-putar masih mungkin lolos.
+- **Privasi:** nama tampilan dan chat dikirim ke penyedia AI; lobby memberi tahu pemain.
+- **Keterbatasan:** hanya AI yang sempat bicara yang voting berdasarkan penalaran model. AI lain memakai heuristik.
 
 ## 7. Database
 Skema lengkap di `db/001_init.sql`. Mulai dipakai di milestone 5; game berjalan tanpa DB. Assignment role disimpan di `match_players` setelah match selesai, hanya dapat dibaca server. IP dan isi chat tidak disimpan, kecuali cuplikan pada laporan.

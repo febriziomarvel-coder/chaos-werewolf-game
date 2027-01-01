@@ -23,6 +23,21 @@ const Toggle = ({ label, value, onChange }: { label: string; value: boolean; onC
   </label>
 );
 
+function Pick<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: [T, string][]; onChange: (v: T) => void }) {
+  return (
+    <label className="flex min-h-11 items-center justify-between gap-3 text-sm">{label}
+      <select className="min-h-11 rounded-md border border-rim bg-coal px-2" value={value} onChange={(e) => onChange(e.target.value as T)}>
+        {options.map(([id, text]) => <option key={id} value={id}>{text}</option>)}
+      </select>
+    </label>
+  );
+}
+const AI_TALK = {
+  on: 'Chat selama permainan dikirim ke penyedia AI agar AI bisa membalas. Jangan tulis data pribadi.',
+  limited: 'Kuota obrolan AI sedang habis. AI tetap bermain dan voting.',
+  off: 'Obrolan AI belum diaktifkan di server. AI tetap bermain dan voting.',
+};
+
 export function Lobby() {
   const room = useStore((s) => s.room)!;
   const [tab, setTab] = useState<'pemain' | 'aturan' | 'chat'>('pemain');
@@ -62,6 +77,7 @@ export function Lobby() {
         <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
           {tab === 'pemain' && <>
             {host && <Stepper label="Pemain AI" value={ai} min={0} max={settings.slots - humans} onChange={(count) => void send('room:set_ai', { count })} />}
+            {ai > 0 && <p className="mt-1 text-xs text-ash">{settings.aiChat === 'off' && room.aiTalk === 'on' ? 'Obrolan AI dimatikan host.' : AI_TALK[room.aiTalk]}</p>}
             <ul className="mt-2 divide-y divide-rim">
               {room.seats.map((s) => (
                 <li key={s.id} className="flex min-h-13 items-center justify-between gap-2">
@@ -84,6 +100,8 @@ export function Lobby() {
             <Toggle label="Malam pertama tenang (tanpa pembunuhan)" value={settings.peacefulFirstNight} onChange={(v) => void send('room:settings', { peacefulFirstNight: v })} />
             <Toggle label="Role dibuka saat pemain mati" value={settings.revealRoleOnDeath} onChange={(v) => void send('room:settings', { revealRoleOnDeath: v })} />
             <Toggle label="AI menggantikan pemain yang keluar" value={settings.replaceKickedWithAi} onChange={(v) => void send('room:settings', { replaceKickedWithAi: v })} />
+            <Pick label="Obrolan AI" value={settings.aiChat} options={[['off', 'Mati'], ['hemat', 'Hemat kuota'], ['ramai', 'Ramai']]} onChange={(v) => void send('room:settings', { aiChat: v })} />
+            <Pick label="Kemampuan AI" value={settings.aiLevel} options={[['santai', 'Santai'], ['jago', 'Jago']]} onChange={(v) => void send('room:settings', { aiLevel: v })} />
             <div className="mt-3 flex items-center justify-between"><h2 className="font-display text-lg text-gold">Role</h2>
               {settings.composition && <button className="btn-line" onClick={() => void send('room:settings', { composition: null })}>Pakai preset</button>}</div>
             {room.compositionErrors.map((e) => <p key={e} className="text-sm text-blood">{e}</p>)}

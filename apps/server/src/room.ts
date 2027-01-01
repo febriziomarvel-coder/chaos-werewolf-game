@@ -8,6 +8,8 @@ import {
   type EngineResult, type GameState,
 } from '@wsc/engine';
 import type { AiBrain } from './ai/brain';
+import { Conversation } from './ai/conversation';
+import { Talker } from './ai/talker';
 
 export interface Connection { emit(event: string, payload: unknown): void; close(): void }
 interface Seat {
@@ -40,8 +42,9 @@ export class Room {
   private timer: NodeJS.Timeout | null = null;
   private aiTimers: NodeJS.Timeout[] = [];
   private aiPhase = '';
+  private talk: Conversation | null = null;
 
-  constructor(readonly code: string, private brain: AiBrain, private log: Log = () => {}) {}
+  constructor(readonly code: string, private brain: AiBrain, private log: Log = () => {}, private talker = new Talker(null), private talkPace = 1) {}
 
   // ---------- Kursi & sesi ----------
   join(name: string, conn: Connection): Ack<SessionData> {
@@ -129,6 +132,7 @@ export class Room {
   dispose() {
     if (this.timer) clearTimeout(this.timer);
     this.aiTimers.forEach(clearTimeout);
+    this.talk?.stop();
   }
 
   // ---------- Lobby ----------
@@ -202,6 +206,7 @@ export class Room {
         revealRoleOnDeath: this.settings.revealRoleOnDeath, replaceKickedWithAi: this.settings.replaceKickedWithAi,
       },
     });
+    this.talk = this.startTalk(this.game);
     this.log('match_started', { code: this.code, match: this.game.id, players: this.seats.length });
     this.sync();
     return OK;
@@ -210,6 +215,8 @@ export class Room {
     const denied = this.hostOnly(playerId, false);
     if (denied) return denied;
     if (this.game?.phase !== 'GAME_END') return err('not_ended', 'Pertandingan belum selesai.');
+    this.talk?.stop();
+    this.talk = null;
     this.game = null;
     this.chat = [];
     const count = this.seats.filter((s) => s.isAI).length;
@@ -241,7 +248,18 @@ export class Room {
     this.chat.push(msg);
     if (this.chat.length > CHAT_KEEP) this.chat.shift();
     for (const s of this.seats) if (msg.audience.has(s.id)) s.conn?.emit('chat:message', strip(msg));
+    if (this.game) this.talk?.onMessage(strip(msg), this.game.phase);
     return OK;
+  }
+  private startTalk(g: GameState) {
+    return new Conversation(this.talker, {
+      settings: () => this.settings,
+      view: (id) => buildPlayerView(g, id),
+      chatFor: (id) => this.chat.filter((m) => m.audience.has(id)).map(strip),
+      persona: (id) => this.seat(id)?.persona ?? 'logis',
+      canSay: (id, channel) => this.game === g && g.phase !== 'GAME_END' && this.audience(id, channel) !== null,
+      say: (id, channel, text) => { this.say(id, channel, text); },
+    }, () => g.players.filter((p) => p.isAI && p.alive && !p.removed).map((p) => p.id), this.talkPace);
   }
   /** Siapa yang menerima pesan; null bila pengirim tidak berhak. Dihitung saat kirim dan tidak berubah lagi. */
   private audience(playerId: string, channel: Channel): string[] | null {
@@ -273,7 +291,7 @@ export class Room {
     const composition = this.composition();
     return {
       code: this.code, youId, hostId: this.hostId, settings: this.settings, composition,
-      compositionErrors: validateComposition(composition, this.settings.slots), inGame: !!this.game,
+      compositionErrors: validateComposition(composition, this.settings.slots), inGame: !!this.game, aiTalk: this.talker.status(),
       seats: this.seats.map((s) => ({
         id: s.id, name: s.name, isAI: s.isAI, persona: s.persona, ready: s.ready, isHost: s.id === this.hostId,
         status: s.isAI ? 'ai' : s.conn ? 'connected' : 'reconnecting',
@@ -305,7 +323,7 @@ export class Room {
       const p = g.players.find((x) => x.id === id)!;
       if (p.isAI || p.removed) this.evict(id, 'afk');
     }
-    if (g.phase === 'GAME_END' && advanced) this.log('match_ended', { code: this.code, match: g.id, rounds: g.round, winner: g.result?.winner });
+    if (g.phase === 'GAME_END' && advanced) this.log('match_ended', { code: this.code, match: g.id, rounds: g.round, winner: g.result?.winner, aiCalls: this.talk?.calls });
     if (advanced) this.afterDeparture(); else this.schedule();
   }
 
@@ -313,6 +331,7 @@ export class Room {
   private driveAi() {
     const g = this.game;
     if (!g) return;
+    this.talk?.onPhase(g.phase, g.phaseId, g.deadline - g.startedAt);
     const key = `${g.id}:${g.phaseId}`;
     const fresh = key !== this.aiPhase;
     if (fresh) { this.aiTimers.forEach(clearTimeout); this.aiTimers = []; this.aiPhase = key; this.aiAsked.clear(); }
@@ -329,7 +348,7 @@ export class Room {
   private aiAsked = new Set<string>();
   private async askAi(g: GameState, playerId: string) {
     try {
-      const choices = await this.brain.decide(buildPlayerView(g, playerId));
+      const choices = await this.brain.decide(buildPlayerView(g, playerId), this.talk?.suspicion.get(playerId));
       if (this.game !== g) return;
       for (const c of choices) {
         const r = choose(g, playerId, c, Date.now());
