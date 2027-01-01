@@ -114,3 +114,12 @@ export type ChoiceInput = Parsed<'game:choose'>;
 export type Ack<T = unknown> = { ok: true; data?: T } | { ok: false; error: string; message: string };
 export interface SyncPayload { room: RoomView; game: PlayerView | null; serverNow: number }
 export interface SessionData { code: string; token: string; playerId: string }
+
+// ---------- Kabel WebSocket (/ws) ----------
+/** Client → server. Teks "ping" dijawab "pong" untuk mendeteksi koneksi mati. */
+export interface ClientFrame { i: number; e: EventName; d: unknown }
+/** Server → client: balasan untuk `i`, atau event. */
+export type ServerFrame = { i: number; r: Ack } | { e: string; d: unknown };
+export const PING_MS = 10_000;
+/** Tanpa kabar selama ini, koneksi dianggap putus. */
+export const DEAD_MS = 25_000;

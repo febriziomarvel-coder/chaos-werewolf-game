@@ -47,10 +47,14 @@ Main dari HP di Wi-Fi yang sama: buka `http://<IP komputer>:5173`.
 
 Di hosting, isi `AI_API_KEY` lewat pengaturan environment/secrets platform.
 
-## Deploy
+## Deploy ke Cloudflare
 
-- Build: `npm ci --include=dev && npm run build`. Start: `npm start`. Health check: `/health`.
-- Satu proses menyajikan web + WebSocket di `PORT`.
-- **Render:** `render.yaml` sudah menyiapkan semuanya; cukup isi `AI_API_KEY` saat diminta.
-- Di platform lain, set `CLIENT_IP_HEADER` ke header IP asli dari proxy supaya limit per IP benar.
-- Jalankan **satu instance**. Match berjalan hilang saat restart, jadi deploy ketika sepi.
+1. Di dash.cloudflare.com buka **Workers & Pages** → **Create** → **Import a repository**, pilih repo ini, lalu **Deploy**. Semua kolom biarkan bawaan.
+2. Obrolan AI: **Settings** → **Variables and Secrets** → tambah `AI_API_KEY` bertipe **Secret**, lalu **Deploy**.
+
+Setiap push ke `main` memasang ulang otomatis, dan itu memutus match yang sedang berjalan.
+
+Mencoba versi Cloudflare di komputer: `npx wrangler dev`.
+
+## Deploy ke VPS
+Build: `npm ci --include=dev && npm run build`. Start: `npm start`. Di belakang proxy, set `CLIENT_IP_HEADER`. Health check: `/health`.

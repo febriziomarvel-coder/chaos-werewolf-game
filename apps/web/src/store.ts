@@ -1,6 +1,6 @@
-import { io } from 'socket.io-client';
 import { create } from 'zustand';
 import type { Ack, ChatMessage, EventName, Payload, PlayerView, RoomView, SessionData, SyncPayload } from '@wsc/shared';
+import { GameSocket } from './socket';
 
 interface Store {
   online: boolean; restoring: boolean;
@@ -21,7 +21,7 @@ const readSession = (): SessionData | null => { try { return JSON.parse(localSto
 const inviteCode = () => location.pathname.match(/^\/r\/([A-Za-z0-9]{6})$/)?.[1]?.toUpperCase() ?? '';
 export const initialCode = inviteCode();
 
-export const socket = io({ transports: ['websocket', 'polling'] });
+export const socket = new GameSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`);
 
 let toastTimer = 0;
 export function toast(text: string) {
@@ -31,7 +31,7 @@ export function toast(text: string) {
 }
 export async function send<E extends EventName>(event: E, data: Payload<E>): Promise<Ack<SessionData>> {
   try {
-    const r: Ack<SessionData> = await socket.timeout(8000).emitWithAck(event, data);
+    const r = await socket.call<SessionData>(event, data);
     if (!r.ok && r.error !== 'stale_phase') toast(r.message);
     return r;
   } catch {
@@ -60,7 +60,7 @@ socket.on('connect', async () => {
   set({ online: true, restoring: !!resumable });
   if (!resumable) return;
   try {
-    const r: Ack = await socket.timeout(8000).emitWithAck('room:resume', { code: s.code, token: s.token });
+    const r = await socket.call('room:resume', { code: s.code, token: s.token });
     if (!r.ok && r.error === 'bad_session') clearSession();
     else if (!r.ok) toast(r.message);
     else history.replaceState(null, '', `/r/${s.code}${location.search}`);

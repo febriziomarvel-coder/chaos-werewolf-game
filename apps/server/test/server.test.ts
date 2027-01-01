@@ -1,5 +1,5 @@
 import type { AddressInfo } from 'node:net';
-import { io, type Socket } from 'socket.io-client';
+import { WebSocket } from 'ws';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { ROLES, type Ack, type ChatMessage, type EventName, type Payload, type SessionData, type SyncPayload } from '@wsc/shared';
 import { buildApp } from '../src/app';
@@ -10,17 +10,31 @@ let url: string;
 const clients: Client[] = [];
 
 class Client {
-  sock: Socket; last!: SyncPayload; raw: string[] = []; chat: ChatMessage[] = []; ended: string | null = null; session!: SessionData;
+  ws: WebSocket; last!: SyncPayload; raw: string[] = []; chat: ChatMessage[] = []; ended: string | null = null; session!: SessionData;
+  private waiting = new Map<number, (r: Ack<any>) => void>();
+  private opened: Promise<unknown>;
+  private n = 0;
   constructor(ip = '1.1.1.1') {
-    this.sock = io(url, { transports: ['websocket'], forceNew: true, reconnection: false, extraHeaders: { 'cf-connecting-ip': ip } });
-    this.sock.onAny((e, p) => this.raw.push(`${e} ${JSON.stringify(p)}`));
-    this.sock.on('sync', (p) => { this.last = p; });
-    this.sock.on('chat:message', (m) => this.chat.push(m));
-    this.sock.on('chat:history', (m) => { this.chat = m; });
-    this.sock.on('session:ended', (p) => { this.ended = p.reason; });
+    this.ws = new WebSocket(url, { headers: { 'cf-connecting-ip': ip } });
+    this.opened = new Promise((r) => this.ws.once('open', r));
+    this.ws.on('message', (data) => {
+      const text = data.toString();
+      if (text === 'pong') return;
+      const f = JSON.parse(text);
+      if ('r' in f) return this.waiting.get(f.i)?.(f.r);
+      this.raw.push(text);
+      if (f.e === 'sync') this.last = f.d;
+      if (f.e === 'chat:message') this.chat.push(f.d);
+      if (f.e === 'chat:history') this.chat = f.d;
+      if (f.e === 'session:ended') this.ended = f.d.reason;
+    });
     clients.push(this);
   }
-  send<E extends EventName>(event: E, data: Payload<E>): Promise<Ack<any>> { return this.sock.emitWithAck(event as string, data); }
+  async send<E extends EventName>(e: E, d: Payload<E>): Promise<Ack<any>> {
+    await this.opened;
+    const i = ++this.n;
+    return new Promise((r) => { this.waiting.set(i, r); this.ws.send(JSON.stringify({ i, e, d })); });
+  }
   async enter(name: string, code?: string) {
     const r = code ? await this.send('room:join', { code, name }) : await this.send('room:create', { name });
     if (!r.ok) throw new Error(r.message);
@@ -46,15 +60,15 @@ const lobby = async (humans = 2, slots = 8) => {
   await host.send('room:settings', { slots });
   await host.send('room:set_ai', { count: slots - humans });
   for (const g of guests) await g.send('room:ready', { ready: true });
-  return { host, guests, all: [host, ...guests], room: server.rooms.get(code)!, code };
+  return { host, guests, all: [host, ...guests], room: server.hub.rooms.get(code)!, code };
 };
 
 beforeEach(async () => {
   server = await buildApp({ logger: false, clientIpHeader: 'cf-connecting-ip' });
   await server.app.listen({ port: 0, host: '127.0.0.1' });
-  url = `http://127.0.0.1:${(server.app.server.address() as AddressInfo).port}`;
+  url = `ws://127.0.0.1:${(server.app.server.address() as AddressInfo).port}/ws`;
 });
-afterEach(async () => { clients.splice(0).forEach((c) => c.sock.close()); await server.app.close(); });
+afterEach(async () => { clients.splice(0).forEach((c) => c.ws.terminate()); await server.app.close(); });
 
 it('dua client masuk room yang sama dan melihat daftar yang sama', async () => {
   const { host, guests, code } = await lobby();
@@ -91,9 +105,8 @@ it('batas percobaan masuk dihitung per IP asli pemain', async () => {
 });
 
 it('origin asing ditolak', async () => {
-  const s = io(url, { transports: ['websocket'], forceNew: true, reconnection: false, extraHeaders: { origin: 'https://jahat.example' } });
-  const outcome = await new Promise((r) => { s.on('connect', () => r('masuk')); s.on('connect_error', () => r('ditolak')); });
-  s.close();
+  const s = new WebSocket(url, { origin: 'https://jahat.example' });
+  const outcome = await new Promise((r) => { s.on('open', () => r('masuk')); s.on('error', () => r('ditolak')); });
   expect(outcome).toBe('ditolak');
 });
 
@@ -120,7 +133,7 @@ it('reconnect dengan token memulihkan kursi dan role; token salah ditolak', asyn
   const guest = guests[0]!;
   await until(() => !!guest.last.game);
   const role = guest.last.game!.you.role;
-  guest.sock.close();
+  guest.ws.close();
   await until(() => host.last.room.seats.some((s) => s.status === 'reconnecting'));
   const back = new Client();
   expect(await back.send('room:resume', { code, token: 'x'.repeat(43) })).toMatchObject({ error: 'bad_session' });
@@ -189,4 +202,22 @@ it('match penuh manusia + AI berjalan sampai selesai lalu bisa main lagi', async
   expect(host.last.game!.players.every((p) => p.role !== null)).toBe(true);
   expect(await host.send('game:rematch', {})).toMatchObject({ ok: true });
   await until(() => host.last.game === null && host.last.room.seats.length === 8);
+});
+
+it('bingkai rusak atau terlalu besar memutus koneksi; koneksi diam dianggap putus', async () => {
+  for (const junk of ['bukan json', '{"e":1}', 'x'.repeat(9000)]) {
+    const c = new Client();
+    await new Promise((r) => c.ws.once('open', r));
+    const gone = new Promise((r) => c.ws.once('close', r));
+    c.ws.send(junk);
+    await gone;
+  }
+  const { host, guests } = await lobby();
+  await host.send('game:start', {});
+  const ping = new Promise((r) => host.ws.on('message', (d) => { if (d.toString() === 'pong') r(1); }));
+  host.ws.send('ping');
+  await ping;
+  server.hub.sweep(Date.now() + 26_000);
+  await until(() => guests[0]!.ws.readyState === WebSocket.CLOSED);
+  expect([...server.hub.rooms.values()][0]!.game!.players.filter((p) => !p.isAI).every((p) => !p.connected)).toBe(true);
 });

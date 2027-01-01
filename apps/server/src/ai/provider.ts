@@ -10,7 +10,7 @@ export interface ProviderConfig {
 type Log = (event: string, data: Record<string, unknown>) => void;
 
 /** null = tidak ada key, AI bermain tanpa mengobrol. */
-export function configFromEnv(env: NodeJS.ProcessEnv): ProviderConfig | null {
+export function configFromEnv(env: Record<string, string | undefined>): ProviderConfig | null {
   const apiKey = env.AI_API_KEY?.trim();
   if (!apiKey) return null;
   return {

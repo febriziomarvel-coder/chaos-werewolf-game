@@ -4,5 +4,5 @@ import { defineConfig } from 'vite';
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   // Host asli diteruskan (tanpa changeOrigin) supaya pemeriksaan origin di server tetap berlaku saat dev.
-  server: { proxy: { '/socket.io': { target: 'http://localhost:3001', ws: true } } },
+  server: { proxy: { '/ws': { target: 'http://localhost:3001', ws: true } } },
 });

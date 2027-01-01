@@ -7,8 +7,8 @@ flowchart LR
   subgraph Browser
     UI[React + Zustand]
   end
-  subgraph Server Node
-    IO[Gateway Socket.IO<br/>zod, rate limit, otorisasi]
+  subgraph Server
+    IO[Hub WebSocket<br/>zod, rate limit, otorisasi]
     RM[RoomManager / Room<br/>kursi, token, chat, timer]
     EN[packages/engine<br/>state machine murni]
     VW[buildPlayerView<br/>satu-satunya proyeksi keluar]
@@ -30,7 +30,8 @@ flowchart LR
 | Kirim snapshot per pemain, bukan delta | Reconnect = kirim ulang snapshot. Ukurannya kecil pada 16 pemain |
 | Timer dikirim sebagai `endsAt` + `serverNow` | Tanpa event per detik; client menghitung offset, tidak percaya jam HP |
 | Match aktif di memori satu proses | Paling sederhana untuk MVP. **Batasan: restart server memutus match berjalan** |
-| Socket.IO, Fastify, React/Vite/Tailwind | Sesuai rekomendasi brief; Socket.IO memberi ack, heartbeat, dan reconnect |
+| WebSocket standar, bukan Socket.IO | Socket.IO tidak berjalan di Cloudflare Workers. `hub.ts` dipakai bersama oleh Node (`app.ts`) dan Cloudflare (`worker.ts`); balasan, ping, dan sambung ulang ada di `apps/web/src/socket.ts` |
+| Satu Durable Object untuk semua room | Sama dengan satu proses Node, dan pemakaian durasinya tetap kecil di paket gratis |
 
 Skala lebih dari satu proses nanti: sticky routing per room code + Redis untuk snapshot state.
 
@@ -39,7 +40,7 @@ Skala lebih dari satu proses nanti: sticky routing per room code + Redis untuk s
 ```
 packages/shared   role, komposisi, validator, skema event (dipakai client & server)
 packages/engine   state machine, aksi, resolusi malam, voting, AFK, PlayerView
-apps/server       Fastify + Socket.IO, room, chat, AI
+apps/server       hub WebSocket, room, chat, AI; pembungkus Node dan Cloudflare
 apps/web          React + Vite + Tailwind
 db/               migrasi PostgreSQL
 docs/             GDD, arsitektur, milestone
@@ -52,7 +53,9 @@ docs/             GDD, arsitektur, milestone
 - Lobby: kursi terputus dilepas setelah 60 dtk. Room tanpa manusia terhubung dihapus setelah 10 menit.
 - Host terputus/keluar: host dipindah ke manusia lain yang terhubung.
 
-## 4. Event Socket.IO
+## 4. Event WebSocket (`/ws`)
+
+Client mengirim `{i, e, d}`; server membalas `{i, r}` atau mendorong event `{e, d}`. Teks `ping` dijawab `pong`; diam lebih dari 25 dtk dianggap putus.
 
 Semua event client memakai ack `{ok:true, data?} | {ok:false, error, message}`, divalidasi zod, dan identitas diambil dari sesi socket — **tidak pernah dari payload**.
 
@@ -83,7 +86,7 @@ Semua event client memakai ack `{ok:true, data?} | {ok:false, error, message}`, 
 Kunci audiens chat saat pengiriman penting: Cursed yang berubah jadi serigala tidak boleh membaca chat kawanan sebelumnya.
 
 ## 5. Race condition
-- Node memproses event satu per satu; semua mutasi engine sinkron sehingga tidak ada lock parsial.
+- Server memproses event satu per satu; semua mutasi engine sinkron sehingga tidak ada lock parsial.
 - `phaseId` bertambah tiap fase: pilihan telat dari fase lama ditolak.
 - Pilihan yang tiba setelah waktu lock tetapi sebelum callback timer berjalan tetap ditolak berdasarkan jam, bukan urutan callback.
 
@@ -118,4 +121,9 @@ Skema lengkap di `db/001_init.sql`. Mulai dipakai di milestone 5; game berjalan 
 | Kolusi via aplikasi lain | Tidak bisa dicegah secara teknis; batasan yang diterima |
 
 ## 9. Deployment
-Satu proses Node menyajikan web dan WebSocket, jadi satu service cukup (Render, Railway, Fly.io, atau VPS). Platform fungsi serverless tidak cocok untuk server ini karena butuh proses dan koneksi yang hidup terus. Paket gratis umumnya menidurkan service saat idle atau berbatas kredit: match di memori hilang ketika itu terjadi. Cek syarat paket terbaru sebelum memilih; untuk bermain serius gunakan instance yang selalu menyala, tepat **satu** instance.
+Target utama **Cloudflare Workers** paket gratis: berkas web sebagai static assets, seluruh room di satu Durable Object (`GameHub`), diatur oleh `wrangler.jsonc`. Alarm 15 detik membersihkan room dan menjaga objek tetap hidup selama masih ada room.
+
+Batasan:
+- State ada di memori. Deploy baru atau restart dari Cloudflare memutus match yang berjalan.
+- Paket gratis punya batas harian. Bila terlampaui, game berhenti sampai kuota direset, bukan ditagih.
+- Alternatif: VPS dengan `npm run build && npm start`, tepat satu instance.

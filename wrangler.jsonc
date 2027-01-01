@@ -1,0 +1,21 @@
+{
+  // Pemasangan ke Cloudflare Workers. "npx wrangler deploy" membangun web lalu mengunggah semuanya.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "chaos-werewolf-game",
+  "main": "apps/server/src/worker.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  // Variabel yang diisi lewat dashboard tidak dihapus saat deploy berikutnya.
+  "keep_vars": true,
+  "build": { "command": "npm run build" },
+  "assets": {
+    "directory": "apps/web/dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/ws", "/health"]
+  },
+  "durable_objects": { "bindings": [{ "name": "HUB", "class_name": "GameHub" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["GameHub"] }],
+  "observability": { "enabled": true }
+}
