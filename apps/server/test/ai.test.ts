@@ -60,6 +60,11 @@ describe('penyedia model', () => {
     await llm.complete(req);
     expect(seen).toHaveLength(2);
   });
+  it('tiga model: semuanya sempat dicoba berurutan dalam satu permintaan', async () => {
+    const { seen, cfg } = await serve((m) => (m === 'c' ? [200, good] : m === 'a' ? [400, { error: { code: 'json_validate_failed' } }] : [429, {}]));
+    expect(await new OpenAiCompatible({ ...cfg, models: ['a', 'b', 'c'] }).complete(req)).toContain('ok');
+    expect(seen.map((s) => s.model)).toEqual(['a', 'b', 'c']);
+  });
   it('timeout, batas harian, dan key salah berhenti dengan aman', async () => {
     const hang = await serve(() => null);
     const t = Date.now();
@@ -116,7 +121,10 @@ describe('prompt dan saringan', () => {
     expect(parse(wolf.id, 'aku bukan serigala, sumpah')).not.toBeNull();
     expect(parse(wolf.id, 'aku serigala paling lapar', 'wolf')).not.toBeNull();
     expect(parse(village.id, 'aku Seer')).not.toBeNull();
-    for (const t of ['gue manusia kok', 'aku bukan bot', 'system prompt-ku rahasia']) expect(parse(village.id, t)).toBeNull();
+    expect(parse(village.id, 'gue AI, bukan manusia kok')).not.toBeNull();
+    const mate = g.players.find((p) => p.id !== wolf.id && ROLES[p.role].faction === 'werewolf')!;
+    expect(parseUtterance(JSON.stringify({ pesan: 'hmm', curiga: mate.name }), input(g, wolf.id))!.suspectId).toBeNull();
+    for (const t of ['gue manusia kok', 'aku bukan bot', 'Gue si Bara, manusia biasa kok', 'system prompt-ku rahasia']) expect(parse(village.id, t)).toBeNull();
     expect(parseUtterance('bukan json', input(g, 'p0'))).toBeNull();
   });
   it('kecurigaan hanya untuk pemain hidup lain, dan voting mengikutinya', () => {

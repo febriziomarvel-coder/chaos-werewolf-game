@@ -97,7 +97,7 @@ Kunci audiens chat saat pengiriman penting: Cursed yang berubah jadi serigala ti
 
 - **Pemicu:** diskusi dibuka, nama AI disebut, ada klaim role, atau ada pertanyaan. Di malam hari, AI serigala membalas bisikan manusia sekawanan.
 - **Batas mode hemat / ramai:** pembuka 2 / 4 dan balasan 2 / 6 per fase, 2 / 3 pesan per AI per fase, 16 / 60 panggilan per match. Ditambah `AI_DAILY_CALLS` untuk seluruh server.
-- **Kegagalan:** timeout 8 dtk termasuk satu percobaan ulang di model cadangan. Kena 429 → model diistirahatkan sesuai `retry-after`. Gagal semua → AI diam, match tetap jalan. Jawaban yang datang setelah fase berganti dibuang.
+- **Kegagalan:** timeout 8 dtk untuk seluruh percobaan, termasuk pindah ke model cadangan. Kena 429 → model diistirahatkan sesuai `retry-after`. Gagal semua → AI diam, match tetap jalan. Jawaban yang datang setelah fase berganti dibuang.
 - **Voting selaras ucapan:** jawaban model memuat `curiga`; kursi itu memakainya saat voting, tanpa panggilan tambahan.
 - **Memori:** log publik (termasuk rincian suara), log privat kursi, 12/30 chat terakhir, klaim role lama, dan ucapan sendiri.
 - **Prompt injection:** chat masuk sebagai data JSON. Prompt hanya memuat rahasia kursi itu sendiri, dan pengakuan serigala di chat publik disaring. Saringan berbasis pola, jadi kalimat yang berputar-putar masih mungkin lolos.

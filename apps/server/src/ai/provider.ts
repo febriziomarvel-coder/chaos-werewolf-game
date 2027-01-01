@@ -16,13 +16,13 @@ export function configFromEnv(env: NodeJS.ProcessEnv): ProviderConfig | null {
   return {
     apiKey,
     baseUrl: (env.AI_BASE_URL?.trim() || 'https://api.groq.com/openai/v1').replace(/\/+$/, ''),
-    models: (env.AI_MODELS?.trim() || 'openai/gpt-oss-120b,openai/gpt-oss-20b').split(',').map((m) => m.trim()).filter(Boolean),
+    models: (env.AI_MODELS?.trim() || 'openai/gpt-oss-120b,qwen/qwen3.8-27b,openai/gpt-oss-20b').split(',').map((m) => m.trim()).filter(Boolean),
     dailyCalls: Number(env.AI_DAILY_CALLS) || 1000,
     timeoutMs: 8_000,
   };
 }
 
-const MAX_ATTEMPTS = 2;
+const MAX_ATTEMPTS = 3;
 
 /** Cocok untuk penyedia dengan API bergaya OpenAI: Groq, OpenRouter, Ollama, dan sejenisnya. */
 export class OpenAiCompatible implements LlmProvider {
@@ -44,18 +44,20 @@ export class OpenAiCompatible implements LlmProvider {
     // Timeout berlaku untuk seluruh percobaan, supaya AI tidak menjawab topik yang sudah lewat.
     const timeout = AbortSignal.timeout(this.cfg.timeoutMs);
     const signal = req.signal ? AbortSignal.any([req.signal, timeout]) : timeout;
+    const tried = new Set<string>();
     for (let i = 0; i < MAX_ATTEMPTS && !signal.aborted; i++) {
       const ready = this.ready();
-      const model = ready[i % Math.max(1, ready.length)];
+      const model = ready.find((m) => !tried.has(m)) ?? ready[0];
       if (!model || this.dead || !this.budgetLeft()) return null;
       this.calls++;
+      tried.add(model);
       try {
         const res = await fetch(`${this.cfg.baseUrl}/chat/completions`, {
           method: 'POST', signal,
           headers: { authorization: `Bearer ${this.cfg.apiKey}`, 'content-type': 'application/json' },
           body: JSON.stringify({
             model, temperature: 0.9, max_completion_tokens: 700, response_format: { type: 'json_object' },
-            ...(model.includes('gpt-oss') ? { reasoning_effort: 'low' } : {}),
+            ...(model.includes('gpt-oss') ? { reasoning_effort: 'low' } : model.includes('qwen3') ? { reasoning_effort: 'none' } : {}),
             messages: [{ role: 'system', content: req.system }, { role: 'user', content: req.user }],
           }),
         });
