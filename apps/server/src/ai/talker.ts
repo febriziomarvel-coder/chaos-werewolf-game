@@ -62,7 +62,7 @@ ${level === 'jago' ? '- Bandingkan klaim, pola voting, dan siapa yang diuntungka
     kejadian: view.publicLog.slice(-20).map((l) => `R${l.round}: ${l.text}`),
     rahasia_milikmu: view.privateLog.slice(-12).map((l) => `R${l.round}: ${l.text}`),
     chat_lama_penting: kept.map(line), chat_terbaru: recent.map(line),
-    tugas: replyTo ? { balas_pesan: line(replyTo) } : 'Sampaikan satu pendapat atau pertanyaan yang memajukan diskusi.',
+    tugas: replyTo ? { balas_pesan: line(replyTo), cara: 'Tanggapi langsung isi pesan ini dulu, sekalipun cuma sapaan atau bercanda, baru kaitkan ke permainan kalau nyambung.' } : 'Sampaikan satu pendapat atau pertanyaan yang memajukan diskusi. Kalau ada pesan terbaru yang belum ditanggapi, sambung ke situ.',
   });
   return { system, user };
 }

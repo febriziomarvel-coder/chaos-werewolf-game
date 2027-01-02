@@ -173,6 +173,43 @@ describe('obrolan di room', () => {
     expect(calls.length).toBeLessThanOrEqual(MOOD.hemat.openers + MOOD.hemat.replies);
     room.dispose();
   });
+  it('pesan biasa tanpa nama atau tanda tanya tetap dibalas; pesan beruntun cukup satu penjawab', async () => {
+    const { room, me, got, calls, to } = await setup();
+    to('DISCUSSION');
+    await wait(120);
+    const before = calls.length;
+    for (const t of ['woi', 'halo semua', 'sepi amat']) room.say(me, 'public', t);
+    await wait(60);
+    expect(calls).toHaveLength(before + 1);
+    expect(calls.at(-1)!.user.tugas.balas_pesan.pesan).toBe('sepi amat');
+    expect(got.at(-1)!.isAI).toBe(true);
+    room.dispose();
+  });
+  it('pesan saat pagi atau yang terpotong pergantian fase dijawab di fase berikutnya', async () => {
+    const { room, me, calls, to } = await setup();
+    to('MORNING');
+    room.say(me, 'public', 'pagi gais');
+    await wait(40);
+    expect(calls).toHaveLength(0);
+    to('DISCUSSION');
+    await wait(120);
+    expect(calls.filter((c) => c.user.tugas.balas_pesan?.pesan === 'pagi gais')).toHaveLength(1);
+    room.say(me, 'public', 'gue siap voting');
+    to('VOTE');
+    await wait(60);
+    expect(calls.at(-1)!.user).toMatchObject({ fase: 'VOTE', tugas: { balas_pesan: { pesan: 'gue siap voting' } } });
+    room.dispose();
+  });
+  it('jawaban tersaring: satu AI lain mencoba, lalu berhenti', async () => {
+    const { room, me, calls, to } = await setup('bukan json');
+    to('DISCUSSION');
+    await wait(120);
+    const before = calls.length;
+    room.say(me, 'public', 'halo');
+    await wait(80);
+    expect(calls).toHaveLength(before + 2);
+    room.dispose();
+  });
   it('jawaban yang datang setelah fase berganti dibuang; mode mati tidak memanggil model', async () => {
     const slow = await setup(undefined, 'hemat', 80);
     slow.to('DISCUSSION');

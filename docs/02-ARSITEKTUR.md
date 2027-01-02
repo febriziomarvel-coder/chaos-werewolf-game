@@ -99,7 +99,7 @@ Kunci audiens chat saat pengiriman penting: Cursed yang berubah jadi serigala ti
 | `provider.ts` | Memanggil API bergaya OpenAI. Default Groq; ganti lewat `AI_BASE_URL`, `AI_MODELS`, `AI_API_KEY` |
 
 - **Pemicu:** diskusi dibuka, nama AI disebut, ada klaim role, atau ada pertanyaan. Di malam hari, AI serigala membalas bisikan manusia sekawanan.
-- **Batas mode hemat / ramai:** pembuka 2 / 4 dan balasan 2 / 6 per fase, 2 / 3 pesan per AI per fase, 16 / 60 panggilan per match. Ditambah `AI_DAILY_CALLS` untuk seluruh server.
+- **Batas mode hemat / ramai:** pembuka 2 / 4 dan balasan 8 / 15 per fase, 40 / 90 panggilan per match. Semua pesan manusia di chat umum ditanggapi; pesan beruntun digabung, dan pesan yang terpotong pergantian fase dijawab di fase berikutnya. Ditambah `AI_DAILY_CALLS` untuk seluruh server.
 - **Kegagalan:** timeout 8 dtk untuk seluruh percobaan, termasuk pindah ke model cadangan. Kena 429 → model diistirahatkan sesuai `retry-after`. Gagal semua → AI diam, match tetap jalan. Jawaban yang datang setelah fase berganti dibuang.
 - **Voting selaras ucapan:** jawaban model memuat `curiga`; kursi itu memakainya saat voting, tanpa panggilan tambahan.
 - **Memori:** log publik (termasuk rincian suara), log privat kursi, 12/30 chat terakhir, klaim role lama, dan ucapan sendiri.

@@ -15,6 +15,7 @@ export function Chat() {
   const alive = useStore((s) => s.game?.you.alive ?? true);
   const silenced = useStore((s) => s.game?.you.silenced ?? false);
   const wolf = useStore((s) => s.game?.you.faction === 'werewolf');
+  const aiQuiet = useStore((s) => !!s.game && s.room!.settings.aiChat !== 'off' && s.room!.aiTalk === 'limited');
   const [text, setText] = useState('');
   const box = useRef<HTMLDivElement>(null);
   const pinned = useRef(true);
@@ -28,7 +29,7 @@ export function Chat() {
     <section className="flex min-h-0 flex-1 flex-col" aria-label="Chat">
       <div ref={box} className="min-h-0 flex-1 space-y-1.5 overflow-y-auto px-3 py-2 text-sm" aria-live="polite"
         onScroll={(e) => { const b = e.currentTarget; pinned.current = b.scrollHeight - b.scrollTop - b.clientHeight < 40; }}>
-        {!chat.length && <p className="pt-4 text-center text-ash">Belum ada percakapan.</p>}
+        {!chat.length && <p className="pt-4 text-center text-ash">{phase ? 'Belum ada percakapan.' : 'Belum ada percakapan. AI baru ikut mengobrol setelah permainan dimulai.'}</p>}
         {chat.filter((m) => !muted.includes(m.fromId)).map((m) => (
           <div key={m.id} className={`msg flex items-start gap-2 rounded-lg px-2 py-1 ${m.fromId === me ? 'bg-gold/10' : m.channel === 'wolf' ? 'bg-crimson/25' : 'bg-coal/35'}`}>
           <Avatar id={m.fromId} size={24} />
@@ -38,6 +39,7 @@ export function Chat() {
           </p></div>
         ))}
       </div>
+      {aiQuiet && <p className="px-3 pb-1 text-center text-xs text-ash">Kuota obrolan AI sedang habis, jadi AI belum bisa membalas.</p>}
       <form className="flex gap-2 border-t border-rim px-3 py-2" onSubmit={async (e) => {
         e.preventDefault();
         if (!channel || !text.trim()) return;
