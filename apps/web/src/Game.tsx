@@ -4,6 +4,7 @@ import { Chat } from './Chat';
 import { leave, send, toast, useStore } from './store';
 import { Avatar, RoleIcon, Tomb, Village, type Sky } from './art';
 import { play } from './audio';
+import { Donate } from './Donate';
 import { SoundButton } from './Sound';
 
 const PHASE: Record<Phase, string> = {
@@ -218,8 +219,8 @@ export function Game() {
             {you.readyToVote ? 'Menunggu yang lain' : 'Siap voting'} ({game.readyCount?.ready}/{game.readyCount?.total})
           </button>
         ) : phase === 'GAME_END' ? (
-          <div className="grid grid-cols-2 gap-3"><button className="btn-line" onClick={() => void leave()}>Keluar</button>
-            {isHost ? <button className="btn-gold" onClick={() => void send('game:rematch', {})}>Main lagi</button> : <p className="self-center text-center text-sm text-ash">Menunggu host</p>}</div>
+          <><Donate className="mb-2" /><div className="grid grid-cols-2 gap-3"><button className="btn-line" onClick={() => void leave()}>Keluar</button>
+            {isHost ? <button className="btn-gold" onClick={() => void send('game:rematch', {})}>Main lagi</button> : <p className="self-center text-center text-sm text-ash">Menunggu host</p>}</div></>
         ) : <p className="py-2.5 text-center text-sm text-ash">{!you.alive ? 'Kamu sudah mati. Saksikan saja.' : phase === 'NIGHT' ? 'Kamu tidur. Tunggu sampai pagi.' : 'Sebentar…'}</p>}
         {you.canRevealMayor && <button className="btn-line mt-2 w-full" onClick={() => void send('game:mayor_reveal', {})}>Buka jati diri sebagai Mayor</button>}
       </footer>

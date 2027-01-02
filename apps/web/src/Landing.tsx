@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { enter, initialCode, useStore } from './store';
 import { Village } from './art';
+import { Donate } from './Donate';
 import { SoundButton } from './Sound';
 
 export function Landing() {
@@ -34,6 +35,7 @@ export function Landing() {
           <button type="button" className={code.length === 6 ? 'btn-line' : 'btn-gold'} disabled={!validName || busy || !online} onClick={() => void go('room:create')}>Buat room</button>
           <button type="button" className={code.length === 6 ? 'btn-gold' : 'btn-line'} disabled={!validName || code.length !== 6 || busy || !online} onClick={() => void go('room:join')}>Gabung</button>
         </div>
+        <Donate />
         <p className="text-center text-xs text-ash">Ikon role: <a className="underline" href="https://game-icons.net" target="_blank" rel="noreferrer">game-icons.net</a>, CC BY 3.0</p>
       </form>
     </main>
