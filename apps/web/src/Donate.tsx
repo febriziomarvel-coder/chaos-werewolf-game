@@ -1,5 +1,5 @@
 /** Halaman donasi, misalnya https://saweria.co/nama. Kosong = tombol tidak ditampilkan. */
-const DONATE_URL: string = '';
+const DONATE_URL: string = 'https://saweria.co/Mainbarengyuk';
 
 export const Donate = ({ className = '' }: { className?: string }) => (DONATE_URL ? (
   <a href={DONATE_URL} target="_blank" rel="noopener noreferrer" className={`btn-line flex items-center justify-center gap-2 border-gold/60 text-gold ${className}`}>
