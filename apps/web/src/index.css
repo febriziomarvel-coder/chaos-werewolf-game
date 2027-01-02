@@ -1,15 +1,60 @@
 @import 'tailwindcss';
+@font-face { font-family: 'Grenze Gotisch'; font-weight: 600; font-display: swap; src: url('./fonts/grenze-gotisch-latin-600-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Alegreya Sans'; font-weight: 500; font-display: swap; src: url('./fonts/alegreya-sans-latin-500-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Alegreya Sans'; font-weight: 700; font-display: swap; src: url('./fonts/alegreya-sans-latin-700-normal.woff2') format('woff2'); }
 @theme {
   --color-coal: #14161c; --color-slate: #1b2336; --color-rim: #33405c;
   --color-gold: #c5a767; --color-crimson: #8e2b32; --color-blood: #e58a8a; --color-forest: #3f6b4f; --color-moss: #8fc4a3;
   --color-bone: #e6dfcf; --color-ash: #a2a9ba;
-  --font-display: 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
+  --font-display: 'Grenze Gotisch', 'Palatino Linotype', Palatino, Georgia, serif;
+  --font-sans: 'Alegreya Sans', system-ui, sans-serif;
+  --text-xs: 0.8125rem; --text-sm: 0.9375rem; --text-base: 1.0625rem;
 }
-body { @apply bg-coal text-bone antialiased; overscroll-behavior: none; }
-button { @apply cursor-pointer disabled:cursor-not-allowed disabled:opacity-45; touch-action: manipulation; }
+html { background: #0b0d12; }
+body { @apply text-bone antialiased; font-weight: 500; font-variant-numeric: lining-nums; overscroll-behavior: none; }
+h1, h2, h3, .font-display { font-weight: 600; }
+button { @apply cursor-pointer disabled:cursor-not-allowed disabled:opacity-45; touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: transform 0.12s, background-color 0.2s, border-color 0.2s; }
+button:active:not(:disabled) { transform: scale(0.96); }
 :focus-visible { outline: 2px solid var(--color-gold); outline-offset: 2px; }
-@utility btn { @apply min-h-11 rounded-md px-4 text-sm font-semibold; }
-@utility btn-gold { @apply btn bg-gold text-coal; }
-@utility btn-line { @apply btn border border-rim text-bone; }
-@utility field { @apply min-h-11 w-full rounded-md border border-rim bg-coal px-3 text-base text-bone placeholder:text-ash; }
-@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+@utility btn { @apply min-h-11 rounded-lg px-4 text-sm font-bold; }
+@utility btn-gold { @apply btn text-coal; background: linear-gradient(#dcc186, #b8975a); box-shadow: inset 0 1px #f4e3b6, 0 2px 0 #6d5630; }
+@utility btn-line { @apply btn border border-rim bg-coal/40 text-bone; }
+@utility field { @apply min-h-11 w-full rounded-lg border border-rim bg-coal px-3 text-base text-bone placeholder:text-ash; }
+
+/* Suasana layar mengikuti fase. */
+.mood { transition: background-color 1.8s ease; background-color: #1b2336; }
+.mood[data-sky='night'] { background-color: #141b2e; }
+.mood[data-sky='day'] { background-color: #2c3a42; }
+.mood[data-sky='dusk'] { background-color: #2a1c27; }
+
+.scene { display: block; }
+.twinkle { animation: twinkle 3.6s ease-in-out infinite; }
+.flicker { animation: flicker 4.5s ease-in-out infinite; }
+.smoke { animation: smoke 7s linear infinite; transform-box: fill-box; }
+.mist { animation: mist 24s ease-in-out infinite alternate; }
+@keyframes twinkle { 50% { opacity: 0.15; } }
+@keyframes flicker { 0%, 100% { opacity: 1; } 42% { opacity: 0.75; } 48% { opacity: 1; } 55% { opacity: 0.6; } }
+@keyframes smoke { from { opacity: 0.35; transform: none; } to { opacity: 0; transform: translate(14px, -42px) scale(3.4); } }
+@keyframes mist { from { transform: translateX(-50px); } to { transform: translateX(50px); } }
+
+.tomb { animation: drop 0.55s cubic-bezier(0.3, 1.5, 0.5, 1); }
+@keyframes drop { from { opacity: 0; transform: translateY(-22px) rotate(-10deg); } }
+.badge { animation: pop 0.35s cubic-bezier(0.3, 1.8, 0.5, 1); }
+@keyframes pop { from { transform: scale(0); } }
+.sheet { animation: sheet 0.25s ease-out; }
+@keyframes sheet { from { transform: translateY(60px); opacity: 0; } }
+.msg { animation: msg 0.25s ease-out; }
+@keyframes msg { from { opacity: 0; transform: translateY(8px); } }
+.urgent { animation: urgent 1s ease-in-out infinite; }
+@keyframes urgent { 50% { transform: scale(1.14); } }
+.banner { animation: banner 1.9s ease both; }
+@keyframes banner { 0% { opacity: 0; transform: scale(1.12); } 18%, 72% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+
+.card { transform-style: preserve-3d; animation: flip 1s 0.45s cubic-bezier(0.3, 0.9, 0.3, 1) both; }
+.card > * { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.card-back { transform: rotateY(180deg); background: repeating-linear-gradient(45deg, #1b2336 0 10px, #202a42 10px 20px); }
+@keyframes flip { from { transform: rotateY(180deg); } }
+.ember { animation: ember 4s linear infinite; }
+@keyframes ember { from { transform: translateY(0); opacity: 0.9; } to { transform: translate(18px, -190px); opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

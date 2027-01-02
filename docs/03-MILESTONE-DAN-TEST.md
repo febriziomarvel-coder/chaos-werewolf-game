@@ -7,7 +7,7 @@
 | 1 | Room, lobby, link, token, reconnect | Dua client masuk room sama lewat kode/link; reload kembali ke kursi sama; hanya host mengatur | **Selesai**, dites otomatis |
 | 2 | Engine, 20 role, timer, voting, AFK, UI portrait, AI heuristik | Satu match penuh berjalan sampai ada pemenang; role tidak bocor; 60/5 dtk; 2 strike keluar | **Selesai**, dites otomatis |
 | 3 | AI berbicara lewat LLM: persona, memori, adapter, batas biaya | AI menjawab saat disebut; timeout jatuh ke heuristik; prompt hanya memuat `PlayerView` | **Selesai**, dites otomatis dan dengan satu match utuh memakai Groq |
-| 4 | Visual: ilustrasi, avatar, suara, pengaturan | Lolos uji HP kelas menengah dan jaringan lambat; bisa dimatikan | Belum |
+| 4 | Visual: ilustrasi, avatar, suara, pengaturan | Lolos uji HP kelas menengah dan jaringan lambat; bisa dimatikan | Jadi; diuji di browser ukuran HP, belum di HP sungguhan dan jaringan lambat |
 | 5 | PostgreSQL: akun, riwayat match, laporan; deploy | Riwayat tersimpan; RLS teruji; instance publik berjalan | Skema siap, belum tersambung |
 | 6 | Role ekspansi dan 20 pemain | Setiap role punya tes interaksi | Belum |
 

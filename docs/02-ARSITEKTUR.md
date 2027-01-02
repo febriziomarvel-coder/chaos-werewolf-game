@@ -120,6 +120,12 @@ Skema lengkap di `db/001_init.sql`. Mulai dipakai di milestone 5; game berjalan 
 | XSS | React meng-escape teks; tanpa `dangerouslySetInnerHTML` |
 | Kolusi via aplikasi lain | Tidak bisa dicegah secara teknis; batasan yang diterima |
 
+## 8a. Gambar dan suara
+- `art.tsx`: desa, wajah, dan ikon sebagai SVG. Wajah dihitung dari id pemain saja, tidak pernah dari role.
+- `score.ts`: musik dan efek disintesis dengan Web Audio, tanpa berkas suara. `audio.ts` menghubungkannya ke fase permainan dan pengaturan volume.
+- Suara tidak boleh membocorkan informasi: bunyi yang keluar hanya bergantung pada fase, kematian, dan chat umum. Ketukan malam dan chat kawanan sengaja senyap.
+- Browser baru mengizinkan suara setelah sentuhan pertama, dan suara berhenti saat tab disembunyikan.
+
 ## 9. Deployment
 Target utama **Cloudflare Workers** paket gratis: berkas web sebagai static assets, seluruh room di satu Durable Object (`GameHub`), diatur oleh `wrangler.jsonc`. Alarm 15 detik membersihkan room dan menjaga objek tetap hidup selama masih ada room.
 
