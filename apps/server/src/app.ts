@@ -12,7 +12,7 @@ export async function buildApp(opts: AppOptions = {}) {
   const app = Fastify({ logger: opts.logger ?? true });
   const hub = new Hub({ ...opts, log: (event, data) => app.log.info({ event, ...data }) });
 
-  app.get('/health', async () => ({ ok: true, rooms: hub.rooms.size }));
+  app.get('/health', async () => ({ ok: true, rooms: hub.rooms.size, ai: hub.aiHealth }));
   const dist = fileURLToPath(new URL('../../web/dist', import.meta.url));
   if (existsSync(dist)) {
     await app.register(fastifyStatic, { root: dist });

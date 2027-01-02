@@ -4,6 +4,8 @@ export interface LlmProvider {
   complete(req: LlmRequest): Promise<string | null>;
   status(): 'on' | 'limited' | 'off';
 }
+/** Untuk /health: alasan AI diam, tanpa membocorkan key. */
+export type AiHealth = 'aktif' | 'kuota_habis' | 'key_ditolak' | 'tanpa_key';
 export interface ProviderConfig {
   apiKey: string; baseUrl: string; models: string[]; dailyCalls: number; timeoutMs: number;
 }
@@ -11,7 +13,9 @@ type Log = (event: string, data: Record<string, unknown>) => void;
 
 /** null = tidak ada key, AI bermain tanpa mengobrol. */
 export function configFromEnv(env: Record<string, string | undefined>): ProviderConfig | null {
-  const apiKey = env.AI_API_KEY?.trim();
+  // Nama variabel diketik manual di dashboard, jadi spasi dan huruf kecil dimaafkan.
+  const entry = Object.entries(env).find(([k, v]) => ['AI_API_KEY', 'GROQ_API_KEY'].includes(k.trim().toUpperCase()) && typeof v === 'string' && v.trim());
+  const apiKey = entry?.[1]?.trim();
   if (!apiKey) return null;
   return {
     apiKey,

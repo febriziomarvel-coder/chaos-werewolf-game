@@ -26,7 +26,7 @@ export class GameHub {
     });
   }
   async fetch(req: Request): Promise<Response> {
-    if (new URL(req.url).pathname === '/health') return Response.json({ ok: true, rooms: this.hub.rooms.size });
+    if (new URL(req.url).pathname === '/health') return Response.json({ ok: true, rooms: this.hub.rooms.size, ai: this.hub.aiHealth });
     const { 0: client, 1: server } = new WebSocketPair();
     server.accept();
     const peer = this.hub.connect({

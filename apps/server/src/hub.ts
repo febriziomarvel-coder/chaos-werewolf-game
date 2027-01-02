@@ -1,7 +1,7 @@
 import { DEAD_MS, schemas, type Ack, type EventName, type Parsed, type ServerFrame, type SessionData } from '@wsc/shared';
 import { secureRng } from '@wsc/engine';
 import { HeuristicBrain, type AiBrain } from './ai/brain';
-import { OpenAiCompatible, type LlmProvider, type ProviderConfig } from './ai/provider';
+import { OpenAiCompatible, type AiHealth, type LlmProvider, type ProviderConfig } from './ai/provider';
 import { Talker } from './ai/talker';
 import { Bucket, KeyedLimit } from './limits';
 import { Room, type Connection } from './room';
@@ -37,6 +37,9 @@ export class Hub {
     this.log = opts.log ?? (() => {});
     this.brain = opts.brain ?? new HeuristicBrain();
     this.talker = new Talker(opts.llm ? ('complete' in opts.llm ? opts.llm : new OpenAiCompatible(opts.llm, this.log)) : null);
+  }
+  get aiHealth(): AiHealth {
+    return !this.opts.llm ? 'tanpa_key' : ({ on: 'aktif', limited: 'kuota_habis', off: 'key_ditolak' } as const)[this.talker.status()];
   }
   get busy() { return this.rooms.size > 0 || this.peers.size > 0; }
 

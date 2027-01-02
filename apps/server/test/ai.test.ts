@@ -85,6 +85,7 @@ describe('penyedia model', () => {
   it('tanpa key = null; default Groq', async () => {
     await serve(() => null);
     expect(configFromEnv({})).toBeNull();
+    expect(configFromEnv({ ' ai_api_key': ' x ' })!.apiKey).toBe('x');
     expect(configFromEnv({ AI_API_KEY: 'x' })!.baseUrl).toContain('groq.com');
   });
 });
