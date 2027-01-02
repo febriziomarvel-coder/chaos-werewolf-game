@@ -13,8 +13,8 @@ type Log = (event: string, data: Record<string, unknown>) => void;
 
 /** null = tidak ada key, AI bermain tanpa mengobrol. */
 export function configFromEnv(env: Record<string, string | undefined>): ProviderConfig | null {
-  // Nama variabel diketik manual di dashboard, jadi spasi dan huruf kecil dimaafkan.
-  const entry = Object.entries(env).find(([k, v]) => ['AI_API_KEY', 'GROQ_API_KEY'].includes(k.trim().toUpperCase()) && typeof v === 'string' && v.trim());
+  // Nama variabel diketik manual di dashboard, jadi tanda baca, spasi, dan huruf kecil dimaafkan (AI.API.KEY = AI_API_KEY).
+  const entry = Object.entries(env).find(([k, v]) => ['AIAPIKEY', 'GROQAPIKEY'].includes(k.replace(/[^a-z]/gi, '').toUpperCase()) && typeof v === 'string' && v.trim());
   const apiKey = entry?.[1]?.trim();
   if (!apiKey) return null;
   return {
